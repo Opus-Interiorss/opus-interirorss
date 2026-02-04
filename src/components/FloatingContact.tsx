@@ -78,7 +78,7 @@ const FloatingContact = () => {
               className="w-12 h-12 rounded-full bg-[#25D366] text-white flex items-center justify-center shadow-lg hover:scale-110 transition-transform"
               aria-label="WhatsApp"
             >
-              <WhatsAppIcon className="w-6 h-6" />
+              <WhatsAppIcon className="w-7 h-7" />
             </a>
           </div>
         )}
@@ -89,7 +89,7 @@ const FloatingContact = () => {
           className="w-16 h-16 rounded-full bg-[#25D366] text-white flex items-center justify-center shadow-xl hover:scale-105 transition-transform"
           aria-label="Contact Options"
         >
-          {isExpanded ? <X className="w-8 h-8" /> : <WhatsAppIcon className="w-8 h-8" />}
+          {isExpanded ? <X className="w-8 h-8" /> : <WhatsAppIcon className="w-10 h-10" />}
         </button>
       </div>
 
