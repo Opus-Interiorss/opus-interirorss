@@ -32,6 +32,7 @@ const LeadForm = () => {
             const { supabase } = await import("@/integrations/supabase/client");
 
             const { error } = await supabase.from("leads").insert({
+                client_id: import.meta.env.VITE_CLIENT_ID,
                 name: formData.name,
                 email: formData.email,
                 phone: formData.phone,
