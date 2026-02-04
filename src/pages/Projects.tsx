@@ -209,6 +209,8 @@ const Projects = () => {
                       <img
                         src={project.thumbnail_url || "/placeholder.svg"}
                         alt={project.title}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                         onError={(e) => {
                           (e.target as HTMLImageElement).src = "/placeholder.svg";
@@ -375,6 +377,8 @@ const Projects = () => {
             <img
               src={selectedProject.images[currentImageIndex]}
               alt={`${selectedProject.title} - Image ${currentImageIndex + 1} `}
+              loading="lazy"
+              decoding="async"
               className="max-h-[80vh] w-auto mx-auto rounded-lg select-none"
             />
           </div>
