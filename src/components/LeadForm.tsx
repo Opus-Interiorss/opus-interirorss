@@ -22,17 +22,38 @@ const LeadForm = () => {
         setFormData((prev) => ({ ...prev, whatsappUpdates: checked }));
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const [loading, setLoading] = useState(false);
+
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        console.log("Form submitted:", formData);
-        toast.success("Thanks! We'll contact you shortly.");
-        // Reset form or redirect
-        setFormData({
-            name: "",
-            phone: "",
-            email: "",
-            whatsappUpdates: true,
-        });
+        setLoading(true);
+
+        try {
+            const { supabase } = await import("@/integrations/supabase/client");
+
+            const { error } = await supabase.from("leads").insert({
+                name: formData.name,
+                email: formData.email,
+                phone: formData.phone,
+                message: formData.whatsappUpdates ? "Opted in for WhatsApp updates" : "",
+                source: "LEAD_FORM_POPUP"
+            });
+
+            if (error) throw error;
+
+            toast.success("Thanks! We'll contact you shortly.");
+            setFormData({
+                name: "",
+                phone: "",
+                email: "",
+                whatsappUpdates: true,
+            });
+        } catch (error: any) {
+            console.error("Error submitting lead:", error);
+            toast.error("Something went wrong. Please try again.");
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -107,9 +128,10 @@ const LeadForm = () => {
 
                 <Button
                     type="submit"
+                    disabled={loading}
                     className="w-full h-11 text-base font-bold btn-cta text-white shadow-lg"
                 >
-                    Get Free Quote
+                    {loading ? "Sending..." : "Get Free Quote"}
                 </Button>
 
                 <p className="text-[10px] text-center text-gray-400 mt-2 leading-relaxed">

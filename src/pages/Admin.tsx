@@ -5,10 +5,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { toast } from "sonner";
-import { Loader2, Plus, Trash2, LogOut, Upload, Link as LinkIcon, Image as ImageIcon } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Loader2, Plus, Trash2, LogOut, Upload, Image as ImageIcon, MapPin as MapPinIcon } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import LeadsManager from "@/components/admin/LeadsManager";
 
 interface Project {
     id: number;
@@ -37,6 +38,9 @@ const Admin = () => {
     const [projects, setProjects] = useState<Project[]>([]);
     const [projectsLoading, setProjectsLoading] = useState(false);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+    // Leads State
+    const [activeTab, setActiveTab] = useState<"projects" | "leads">("projects");
 
     // Form State
     const [currentProject, setCurrentProject] = useState<Partial<Project>>({
@@ -421,13 +425,9 @@ const Admin = () => {
 
     return (
         <div className="container mx-auto p-6 space-y-6">
-            <div className="flex items-center justify-between">
-                <h1 className="text-3xl font-bold">Project Dashboard</h1>
+            <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+                <h1 className="text-3xl font-bold">Admin Dashboard</h1>
                 <div className="flex gap-4">
-                    <Button onClick={openNewProjectDialog}>
-                        <Plus className="w-4 h-4 mr-2" />
-                        Add Project
-                    </Button>
                     <Button variant="outline" onClick={handleLogout}>
                         <LogOut className="w-4 h-4 mr-2" />
                         Logout
@@ -435,163 +435,179 @@ const Admin = () => {
                 </div>
             </div>
 
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                <DialogContent className="max-w-2xl">
-                    <DialogHeader>
-                        <DialogTitle>{isEditing ? "Edit Project" : "Create New Project"}</DialogTitle>
-                    </DialogHeader>
-                    <form onSubmit={handleSaveProject} className="space-y-4">
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="title">Title</Label>
-                                <Input
-                                    id="title"
-                                    value={currentProject.title || ""}
-                                    onChange={(e) => setCurrentProject({ ...currentProject, title: e.target.value })}
-                                    required
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="status">Status</Label>
-                                <select
-                                    id="status"
-                                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                                    value={currentProject.status || "Ongoing"}
-                                    onChange={(e: any) => setCurrentProject({ ...currentProject, status: e.target.value })}
-                                >
-                                    <option value="Ongoing">Ongoing</option>
-                                    <option value="Completed">Completed</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="location">Location</Label>
-                            <Input
-                                id="location"
-                                value={currentProject.location || ""}
-                                onChange={(e) => setCurrentProject({ ...currentProject, location: e.target.value })}
-                            />
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label htmlFor="description">Description</Label>
-                            <Textarea
-                                id="description"
-                                value={currentProject.description || ""}
-                                onChange={(e) => setCurrentProject({ ...currentProject, description: e.target.value })}
-                                rows={4}
-                            />
-                        </div>
-
-                        <div className="space-y-4 border p-4 rounded-md">
-                            <h3 className="font-semibold text-sm">Project Cover Image</h3>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="thumbnail_file">Option 1: Upload Image</Label>
-                                <Input
-                                    id="thumbnail_file"
-                                    type="file"
-                                    accept="image/*"
-                                    onChange={(e) => setThumbnailFile(e.target.files ? e.target.files[0] : null)}
-                                />
-                            </div>
-
-                            <div className="text-center text-sm text-gray-400">- OR -</div>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="thumbnail_url">Option 2: Paste Image URL</Label>
-                                <Input
-                                    id="thumbnail_url"
-                                    placeholder="https://..."
-                                    value={currentProject.thumbnail_url || ""}
-                                    onChange={(e) => setCurrentProject({ ...currentProject, thumbnail_url: e.target.value })}
-                                />
-                            </div>
-                        </div>
-
-                        <div className="flex justify-end gap-2 pt-4">
-                            <Button type="button" variant="ghost" onClick={() => setIsDialogOpen(false)}>Cancel</Button>
-                            <Button type="submit" disabled={formLoading}>
-                                {formLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                                Save Project
-                            </Button>
-                        </div>
-                    </form>
-                </DialogContent>
-            </Dialog>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {projectsLoading ? (
-                    <div className="col-span-full flex justify-center py-12">
-                        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-                    </div>
-                ) : projects.length === 0 ? (
-                    <div className="col-span-full text-center py-12 bg-gray-50 rounded-lg border border-dashed text-gray-500">
-                        No projects found. Create your first one!
-                    </div>
-                ) : (
-                    projects.map((project) => (
-                        <Card key={project.id} className="hover:shadow-lg transition-shadow">
-                            <div className="relative h-48 bg-gray-200">
-                                {project.thumbnail_url ? (
-                                    <img src={project.thumbnail_url} alt={project.title} className="w-full h-full object-cover" />
-                                ) : (
-                                    <div className="flex items-center justify-center h-full text-gray-400">
-                                        <ImageIcon className="w-12 h-12" />
-                                    </div>
-                                )}
-                                <Badge className="absolute top-2 right-2" variant={project.status === "Completed" ? "default" : "secondary"}>
-                                    {project.status}
-                                </Badge>
-                            </div>
-                            <CardHeader>
-                                <CardTitle className="truncate">{project.title}</CardTitle>
-                                <CardDescription className="line-clamp-2">{project.description}</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="flex items-center text-sm text-gray-500">
-                                    <MapPin className="w-4 h-4 mr-1" />
-                                    {project.location || "No location"}
-                                </div>
-                                <div className="flex gap-2">
-                                    <Button size="sm" variant="outline" className="flex-1" onClick={() => openEditProjectDialog(project)}>
-                                        Edit Details
-                                    </Button>
-                                    <Button size="sm" className="flex-1" onClick={() => openMediaManager(project)}>
-                                        <ImageIcon className="w-4 h-4 mr-2" />
-                                        Gallery
-                                    </Button>
-                                    <Button size="sm" variant="destructive" onClick={() => handleDeleteProject(project.id)}>
-                                        <Trash2 className="w-4 h-4" />
-                                    </Button>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    ))
-                )}
+            {/* Navigation Tabs */}
+            <div className="flex space-x-1 border-b">
+                <button
+                    onClick={() => setActiveTab("projects")}
+                    className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeTab === "projects"
+                            ? "border-primary text-primary"
+                            : "border-transparent text-muted-foreground hover:text-foreground"
+                        }`}
+                >
+                    Projects
+                </button>
+                <button
+                    onClick={() => setActiveTab("leads")}
+                    className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeTab === "leads"
+                            ? "border-primary text-primary"
+                            : "border-transparent text-muted-foreground hover:text-foreground"
+                        }`}
+                >
+                    Leads
+                </button>
             </div>
+
+            {activeTab === "projects" ? (
+                <>
+                    <div className="flex justify-end">
+                        <Button onClick={openNewProjectDialog}>
+                            <Plus className="w-4 h-4 mr-2" />
+                            Add Project
+                        </Button>
+                    </div>
+
+                    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                        <DialogContent className="max-w-2xl">
+                            <DialogHeader>
+                                <DialogTitle>{isEditing ? "Edit Project" : "Create New Project"}</DialogTitle>
+                            </DialogHeader>
+                            <form onSubmit={handleSaveProject} className="space-y-4">
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="title">Title</Label>
+                                        <Input
+                                            id="title"
+                                            value={currentProject.title || ""}
+                                            onChange={(e) => setCurrentProject({ ...currentProject, title: e.target.value })}
+                                            required
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="status">Status</Label>
+                                        <select
+                                            id="status"
+                                            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                                            value={currentProject.status || "Ongoing"}
+                                            onChange={(e: any) => setCurrentProject({ ...currentProject, status: e.target.value })}
+                                        >
+                                            <option value="Ongoing">Ongoing</option>
+                                            <option value="Completed">Completed</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="location">Location</Label>
+                                    <Input
+                                        id="location"
+                                        value={currentProject.location || ""}
+                                        onChange={(e) => setCurrentProject({ ...currentProject, location: e.target.value })}
+                                    />
+                                </div>
+
+                                <div className="space-y-2">
+                                    <Label htmlFor="description">Description</Label>
+                                    <Textarea
+                                        id="description"
+                                        value={currentProject.description || ""}
+                                        onChange={(e) => setCurrentProject({ ...currentProject, description: e.target.value })}
+                                        rows={4}
+                                    />
+                                </div>
+
+                                <div className="space-y-4 border p-4 rounded-md">
+                                    <h3 className="font-semibold text-sm">Project Cover Image</h3>
+
+                                    <div className="space-y-2">
+                                        <Label htmlFor="thumbnail_file">Option 1: Upload Image</Label>
+                                        <Input
+                                            id="thumbnail_file"
+                                            type="file"
+                                            accept="image/*"
+                                            onChange={(e) => setThumbnailFile(e.target.files ? e.target.files[0] : null)}
+                                        />
+                                    </div>
+
+                                    <div className="text-center text-sm text-gray-400">- OR -</div>
+
+                                    <div className="space-y-2">
+                                        <Label htmlFor="thumbnail_url">Option 2: Paste Image URL</Label>
+                                        <Input
+                                            id="thumbnail_url"
+                                            placeholder="https://..."
+                                            value={currentProject.thumbnail_url || ""}
+                                            onChange={(e) => setCurrentProject({ ...currentProject, thumbnail_url: e.target.value })}
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="flex justify-end gap-2 pt-4">
+                                    <Button type="button" variant="ghost" onClick={() => setIsDialogOpen(false)}>Cancel</Button>
+                                    <Button type="submit" disabled={formLoading}>
+                                        {formLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                                        Save Project
+                                    </Button>
+                                </div>
+                            </form>
+                        </DialogContent>
+                    </Dialog>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {projectsLoading ? (
+                            <div className="col-span-full flex justify-center py-12">
+                                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                            </div>
+                        ) : projects.length === 0 ? (
+                            <div className="col-span-full text-center py-12 bg-gray-50 rounded-lg border border-dashed text-gray-500">
+                                No projects found. Create your first one!
+                            </div>
+                        ) : (
+                            projects.map((project) => (
+                                <Card key={project.id} className="hover:shadow-lg transition-shadow">
+                                    <div className="relative h-48 bg-gray-200">
+                                        {project.thumbnail_url ? (
+                                            <img src={project.thumbnail_url} alt={project.title} className="w-full h-full object-cover" />
+                                        ) : (
+                                            <div className="flex items-center justify-center h-full text-gray-400">
+                                                <ImageIcon className="w-12 h-12" />
+                                            </div>
+                                        )}
+                                        <Badge className="absolute top-2 right-2" variant={project.status === "Completed" ? "default" : "secondary"}>
+                                            {project.status}
+                                        </Badge>
+                                    </div>
+                                    <CardHeader>
+                                        <CardTitle className="truncate">{project.title}</CardTitle>
+                                        <CardDescription className="line-clamp-2">{project.description}</CardDescription>
+                                    </CardHeader>
+                                    <CardContent className="space-y-4">
+                                        <div className="flex items-center text-sm text-gray-500">
+                                            <MapPinIcon className="w-4 h-4 mr-1" />
+                                            {project.location || "No location"}
+                                        </div>
+                                        <div className="flex gap-2">
+                                            <Button size="sm" variant="outline" className="flex-1" onClick={() => openEditProjectDialog(project)}>
+                                                Edit Details
+                                            </Button>
+                                            <Button size="sm" className="flex-1" onClick={() => openMediaManager(project)}>
+                                                <ImageIcon className="w-4 h-4 mr-2" />
+                                                Gallery
+                                            </Button>
+                                            <Button size="sm" variant="destructive" onClick={() => handleDeleteProject(project.id)}>
+                                                <Trash2 className="w-4 h-4" />
+                                            </Button>
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            ))
+                        )}
+                    </div>
+                </>
+            ) : (
+                <LeadsManager />
+            )}
         </div>
     );
 };
-
-// Helper component for map pin
-const MapPin = ({ className }: { className?: string }) => (
-    <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className={className}
-    >
-        <path d="M20 10c0 6-9 13-9 13s-9-7-9-13a9 9 0 0 1 18 0Z" />
-        <circle cx="12" cy="10" r="3" />
-    </svg>
-)
 
 export default Admin;
