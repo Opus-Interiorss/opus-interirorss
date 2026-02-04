@@ -23,7 +23,7 @@ const HeroSection = () => {
             <div className="max-w-2xl text-center lg:text-left mx-auto lg:mx-0">
               <h1 className="font-display text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-4 leading-tight shadow-sm flex flex-col items-center lg:items-start">
                 <span className="typewriter max-w-full">Home interiors in <span className="text-accent">Hyderabad</span>,</span>
-                <span className="animate-fade-in opacity-0 fill-mode-forwards" style={{ animationDelay: "3s" }}>made easy.</span>
+                <span className="opacity-100 md:opacity-0 md:animate-fade-in fill-mode-forwards" style={{ animationDelay: "3s" }}>made easy.</span>
               </h1>
               <p className="text-base md:text-lg text-gray-100 mb-0 max-w-xl mx-auto lg:mx-0 animate-fade-in font-medium drop-shadow-md" style={{ animationDelay: "0.2s" }}>
                 From design to delivery, we manage everything with transparent pricing and guaranteed timelines.
