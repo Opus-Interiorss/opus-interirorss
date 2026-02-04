@@ -207,7 +207,9 @@ const Projects = () => {
                     {/* Image */}
                     <div className="aspect-[4/3] overflow-hidden relative">
                       <img
-                        src={project.thumbnail_url || "/placeholder.svg"}
+                        src={project.thumbnail_url
+                          ? project.thumbnail_url.replace(/(\.[\w\d_-]+)$/i, '_thumb$1')
+                          : "/placeholder.svg"}
                         alt={project.title}
                         loading="lazy"
                         decoding="async"

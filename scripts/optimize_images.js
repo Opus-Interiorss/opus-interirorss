@@ -34,57 +34,43 @@ async function processDirectory(directory) {
 
 async function optimizeImage(filePath) {
     try {
-        const tempPath = filePath + '.tmp';
+        const dir = path.dirname(filePath);
+        const ext = path.extname(filePath);
+        const name = path.basename(filePath, ext);
+
+        // Check if this is already a thumbnail to avoid recursion
+        if (name.endsWith('_thumb')) return;
+
+        const thumbPath = path.join(dir, `${name}_thumb${ext}`);
+
         const metadata = await sharp(filePath).metadata();
 
-        // Skip if already optimized (checked by breadth/size logic or explicit flag if we had one)
-        // For now, we mainly check if it's huge or strictly wider than target
-        if (metadata.width <= MAX_WIDTH && metadata.size < 500 * 1024) {
-            // console.log(`Skipping fast/small image: ${filePath}`);
-            return;
+        // 1. Optimize Main Image (if not already small/optimized check skipped for simplicity, just re-running ensures consistency)
+        // Actually, let's just do thumbnail generation mostly to save time if main is done, 
+        // but running resize on main again is safe.
+        if (metadata.width > MAX_WIDTH) {
+            console.log(`Optimizing Main: ${filePath}`);
+            const buffer = await sharp(filePath)
+                .resize({ width: MAX_WIDTH, withoutEnlargement: true })
+                .toBuffer();
+            fs.writeFileSync(filePath, buffer);
         }
 
-        console.log(`Optimizing: ${filePath} (${Math.round(metadata.size / 1024)}KB) -> Resizing to width ${MAX_WIDTH}...`);
-
-        await sharp(filePath)
-            .resize({ width: MAX_WIDTH, withoutEnlargement: true })
-            .jpeg({ quality: QUALITY, mozjpeg: true }) // Convert everything to efficient JPEG or keep format
-            .toFile(tempPath);
-
-        // Optionally preserve original extension format if transparency is needed, 
-        // but for project photos usually JPEG is best. 
-        // However, if input is PNG with transparency, we should stick to PNG or WebP.
-        // Let's stick to original format but optimized.
-
-        // Actually, let's re-do to respect format
-        /*
-        let pipeline = sharp(filePath).resize({ width: MAX_WIDTH, withoutEnlargement: true });
-        
-        if (path.extname(filePath).toLowerCase() === '.png') {
-            await pipeline.png({ quality: QUALITY, compressionLevel: 8, palette: true }).toFile(tempPath);
-        } else {
-            await pipeline.jpeg({ quality: QUALITY, mozjpeg: true }).toFile(tempPath);
+        // 2. Generate Thumbnail
+        if (!fs.existsSync(thumbPath)) { // Or overwrite? Let's overwrite to be sure
+            console.log(`Generating Thumb: ${thumbPath}`);
+            const thumbBuffer = await sharp(filePath)
+                .resize({ width: 400, withoutEnlargement: true }) // 400px for grid
+                .toBuffer();
+            fs.writeFileSync(thumbPath, thumbBuffer);
         }
-        */
-
-        // Simpler approach: Dynamic format based on input
-        // output info
-        const info = await sharp(filePath)
-            .resize({ width: MAX_WIDTH, withoutEnlargement: true })
-            .toBuffer({ resolveWithObject: true });
-
-        // Write buffer back
-        fs.writeFileSync(filePath, info.data);
-
-        // Remove temp if we used it, but here we wrote directly back (dangerous if fail? safely buffer first)
-        console.log(`Done: ${filePath} -> ${Math.round(info.info.size / 1024)}KB`);
 
     } catch (err) {
         console.error(`Error optimizing ${filePath}:`, err);
     }
 }
 
-console.log('Starting image optimization...');
+console.log('Starting image optimization and thumbnail generation...');
 processDirectory(PROJECTS_DIR).then(() => {
     console.log('Image optimization complete!');
 });
